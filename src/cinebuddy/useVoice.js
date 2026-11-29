@@ -1,28 +1,73 @@
-// Voice input via the browser's Web Speech API (free, no key).
-// Works in Chrome and Edge. Firefox/Safari support is poor — demo in Chrome.
-//
-// const { supported, listening, start, stop } = useVoice({ onResult: (text) => send(text) })
-//
-// TODO (CineBuddy owner): implement start/stop.
-//   const SR = window.SpeechRecognition || window.webkitSpeechRecognition
-//   const rec = new SR(); rec.lang = 'en-CA'; rec.interimResults = false
-//   rec.onresult = (e) => onResult(e.results[0][0].transcript)
-//   rec.onend = () => setListening(false)
-//   rec.start()
-// Optional: text-to-speech for replies with window.speechSynthesis.speak(new SpeechSynthesisUtterance(reply))
-import { useState } from 'react'
+// Voice in (speech-to-text) and voice out (text-to-speech) using the browser's
+// built-in Web Speech API. Free, no API key. Works best in Chrome and Edge.
+import { useCallback, useEffect, useRef, useState } from 'react'
 
-export function useVoice({ onResult }) {
-  const supported =
-    typeof window !== 'undefined' && !!(window.SpeechRecognition || window.webkitSpeechRecognition)
+const SpeechRecognition =
+  typeof window !== 'undefined' ? window.SpeechRecognition || window.webkitSpeechRecognition : null
+
+// const { supported, listening, interim, start, stop } = useVoice({ onResult, onError })
+export function useVoice({ onResult, onError }) {
   const [listening, setListening] = useState(false)
+  const [interim, setInterim] = useState('')
+  const recRef = useRef(null)
+  // Keep the latest callbacks without restarting recognition.
+  const cb = useRef({ onResult, onError })
+  useEffect(() => {
+    cb.current = { onResult, onError }
+  })
 
-  const start = () => {
-    void onResult
-    setListening(false)
-    alert('Voice input not implemented yet. See src/cinebuddy/useVoice.js')
-  }
-  const stop = () => setListening(false)
+  const stop = useCallback(() => recRef.current?.stop(), [])
 
-  return { supported, listening, start, stop }
+  const start = useCallback(() => {
+    if (!SpeechRecognition || recRef.current) return
+    window.speechSynthesis?.cancel() // don't listen to ourselves
+    const rec = new SpeechRecognition()
+    rec.lang = 'en-CA'
+    rec.interimResults = true
+    rec.maxAlternatives = 1
+    rec.onresult = (e) => {
+      let text = ''
+      for (const r of e.results) text += r[0].transcript
+      const final = e.results[e.results.length - 1].isFinal
+      if (final) {
+        setInterim('')
+        cb.current.onResult?.(text.trim())
+      } else setInterim(text)
+    }
+    rec.onerror = (e) => {
+      if (e.error !== 'aborted') cb.current.onError?.(e.error)
+    }
+    rec.onend = () => {
+      recRef.current = null
+      setListening(false)
+      setInterim('')
+    }
+    recRef.current = rec
+    setListening(true)
+    rec.start()
+  }, [])
+
+  useEffect(() => () => recRef.current?.abort(), [])
+
+  return { supported: !!SpeechRecognition, listening, interim, start, stop }
+}
+
+// Read text out loud. Emoji and bullets are stripped so it doesn't say "popcorn emoji".
+export function speak(text, { onStart, onEnd } = {}) {
+  if (!('speechSynthesis' in window)) return
+  const clean = text
+    .replace(/[\p{Extended_Pictographic}\u{FE0F}\u{200D}]/gu, '')
+    .replace(/[•→]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+  if (!clean) return
+  window.speechSynthesis.cancel()
+  const u = new SpeechSynthesisUtterance(clean)
+  u.lang = 'en-CA'
+  u.rate = 1.05
+  u.pitch = 1.2 // a bit higher — he's a bag of popcorn
+  u.onstart = () => onStart?.()
+  u.onend = () => onEnd?.()
+  u.onerror = () => onEnd?.()
+  window.speechSynthesis.speak(u)
 }

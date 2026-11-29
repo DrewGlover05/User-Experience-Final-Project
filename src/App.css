@@ -149,7 +149,8 @@
 /* ---------- Tickets ---------- */
 .ticket-row {
   display: grid;
-  grid-template-columns: 100px 80px auto 30px auto;
+  grid-template-columns: 100px 80px 44px 30px 44px;
+  justify-content: start;
   align-items: center;
   gap: 10px;
   margin-bottom: 10px;
@@ -220,7 +221,7 @@
   border: none;
   padding: 0;
 }
-.field input {
+.field input:not([type='radio']) {
   display: block;
   width: 100%;
   margin-top: 4px;
@@ -230,8 +231,11 @@
   font-size: 1rem;
 }
 .radio {
-  display: block;
+  display: flex;
+  align-items: center;
+  gap: 8px;
   margin: 6px 0;
+  cursor: pointer;
 }
 .summary {
   display: grid;
@@ -368,5 +372,175 @@
   .seat {
     width: 22px;
     height: 22px;
+  }
+}
+
+.chip:disabled {
+  opacity: 0.35;
+  text-decoration: line-through;
+  cursor: not-allowed;
+}
+.error {
+  display: block;
+  margin-top: 4px;
+  color: #b3261e;
+  font-size: 0.85rem;
+}
+.legend {
+  display: flex;
+  gap: 16px;
+  margin-bottom: 12px;
+}
+.legend span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.seat-key {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: white;
+}
+.seat-key.selected {
+  background: var(--popcorn);
+  border-color: var(--popcorn);
+}
+.seat-key.taken {
+  background: var(--taken);
+}
+
+/* ---------- CineBuddy extras ---------- */
+.cinebuddy-bubble {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+}
+.bubble-hint {
+  position: absolute;
+  right: 74px;
+  white-space: nowrap;
+  background: white;
+  color: var(--navy);
+  padding: 6px 12px;
+  border-radius: 999px;
+  font-size: 0.85rem;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+  pointer-events: none;
+}
+.chat-header .icon-btn + .icon-btn {
+  margin-left: 0;
+}
+.chat-header .icon-btn.on {
+  text-shadow: 0 0 8px var(--popcorn);
+}
+.avatar-circle {
+  background: var(--navy-light);
+  overflow: hidden;
+}
+.message {
+  white-space: pre-line;
+}
+.interim {
+  opacity: 0.6;
+  font-style: italic;
+}
+.choices {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-top: 8px;
+}
+.choice {
+  border: none;
+  border-radius: 999px;
+  padding: 6px 12px;
+  background: var(--navy);
+  color: white;
+  cursor: pointer;
+}
+.choice:last-child {
+  background: white;
+  color: var(--navy);
+}
+.suggestions {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  padding: 8px 10px 0;
+  scrollbar-width: thin;
+}
+.suggestion {
+  flex: none;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 4px 10px;
+  background: white;
+  color: var(--navy);
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+.suggestion:hover {
+  background: var(--navy-light);
+}
+.input-area .mic.listening {
+  background: #c0392b;
+  animation: pulse 1s ease-in-out infinite;
+}
+
+/* Avatar animation */
+.popcorn-avatar {
+  overflow: visible;
+}
+.popcorn-avatar .mouth {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.popcorn-avatar.talking .mouth {
+  animation: talk 0.25s ease-in-out infinite alternate;
+}
+.popcorn-avatar.talking {
+  animation: bob 0.5s ease-in-out infinite alternate;
+}
+.popcorn-avatar.listening .eyes {
+  transform: translateY(-1px) scale(1.08);
+  transform-origin: 32px 38px;
+}
+.popcorn-avatar .eyes {
+  animation: blink 4s infinite;
+  transform-box: view-box;
+  transform-origin: 32px 38px;
+}
+@keyframes talk {
+  from { transform: scaleY(0.6); }
+  to { transform: scaleY(2.2); }
+}
+@keyframes bob {
+  from { transform: translateY(0); }
+  to { transform: translateY(-2px); }
+}
+@keyframes blink {
+  0%, 94%, 100% { transform: scaleY(1); }
+  97% { transform: scaleY(0.1); }
+}
+@keyframes pulse {
+  50% { opacity: 0.6; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .popcorn-avatar *, .popcorn-avatar, .mic.listening { animation: none !important; }
+}
+
+/* When the chat is open on a wide screen, slide the page left so the panel
+   never covers the Next/Pay buttons. On small screens it overlays instead. */
+@media (min-width: 900px) {
+  .main {
+    transition: margin 0.2s ease;
+  }
+  .app.chat-open .main {
+    margin-left: max(20px, calc((100vw - 400px - 900px) / 2));
+    margin-right: 400px;
   }
 }

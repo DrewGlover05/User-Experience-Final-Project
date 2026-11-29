@@ -80,3 +80,52 @@ export function getSeatMap(movieId, date, time) {
   }
   return seats
 }
+
+// ---------- Time + validation helpers ----------
+
+export function todayISO() {
+  return getDates(1)[0]
+}
+
+// True if this showtime has already started (only possible for today).
+export function isPast(date, time) {
+  const [y, m, d] = date.split('-').map(Number)
+  const [h, min] = time.split(':').map(Number)
+  return new Date(y, m - 1, d, h, min) <= new Date()
+}
+
+export const EMAIL_RE = /^[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}$/
+
+export function isValidEmail(email) {
+  return EMAIL_RE.test(email.trim())
+}
+
+// ---------- Seat picking ----------
+// Finds `count` side-by-side free seats, preferring the requested section
+// ('left' | 'middle' | 'right' | null) and rows in the middle of the theatre.
+// Returns seat ids like ['E5', 'E6'], or null if nothing fits.
+const ROW_PREFERENCE = ['E', 'F', 'D', 'G', 'C', 'H', 'B', 'A']
+
+export function findBestSeats(seatMap, count, section = null) {
+  const tryFind = (sectionFilter) => {
+    for (const row of ROW_PREFERENCE) {
+      const rowSeats = seatMap.filter((s) => s.row === row)
+      // Search outward from the centre of the row/section.
+      const candidates = rowSeats.filter((s) => !sectionFilter || s.section === sectionFilter)
+      const centre = candidates.length ? (candidates[0].num + candidates[candidates.length - 1].num) / 2 : 6.5
+      const starts = [...candidates].sort(
+        (a, b) => Math.abs(a.num + (count - 1) / 2 - centre) - Math.abs(b.num + (count - 1) / 2 - centre),
+      )
+      for (const start of starts) {
+        const block = rowSeats.filter((s) => s.num >= start.num && s.num < start.num + count)
+        const fits =
+          block.length === count &&
+          block.every((s) => !s.taken && (!sectionFilter || s.section === sectionFilter))
+        if (fits) return block.map((s) => s.id)
+      }
+    }
+    return null
+  }
+  // Fall back to anywhere if the section is full or too small for the group.
+  return tryFind(section) ?? (section ? tryFind(null) : null)
+}

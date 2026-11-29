@@ -1,7 +1,7 @@
 // Step 2 — proposal item 2: dates and showtimes.
-// TODO: nicer date picker (horizontal day strip), grey out past times today.
+// Times that already started today are disabled.
 import { useState } from 'react'
-import { getDates, getShowtimes, formatDate, formatTime } from '../data'
+import { getDates, getShowtimes, formatDate, formatTime, isPast } from '../data'
 import { useBooking } from '../context/BookingContext'
 import StepLayout, { MissingStep } from '../components/StepLayout'
 
@@ -26,6 +26,8 @@ export default function ShowtimesPage() {
             key={t}
             className={`chip ${booking.date === date && booking.time === t ? 'selected' : ''}`}
             onClick={() => selectShowtime(date, t)}
+            disabled={isPast(date, t)}
+            title={isPast(date, t) ? 'Already started' : undefined}
           >
             {formatTime(t)}
           </button>

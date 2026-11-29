@@ -1,8 +1,7 @@
 // Step 4 — proposal item 4: seat preference (middle / far left / far right).
-// TODO: "Auto-pick best seats in <section>" button (CineBuddy can reuse it),
-//       legend, screen indicator styling.
+// "Best seats" buttons use findBestSeats(), the same helper CineBuddy uses.
 import { useMemo } from 'react'
-import { getSeatMap, ROWS } from '../data'
+import { getSeatMap, ROWS, findBestSeats } from '../data'
 import { useBooking } from '../context/BookingContext'
 import StepLayout, { MissingStep } from '../components/StepLayout'
 
@@ -28,6 +27,19 @@ export default function SeatsPage() {
       title={`Pick ${totalTickets} seat${totalTickets > 1 ? 's' : ''}`}
       canContinue={booking.seats.length === totalTickets}
     >
+      <div className="chip-row">
+        <span className="meta">Pick for me:</span>
+        {['left', 'middle', 'right'].map((sec) => (
+          <button key={sec} className="chip" onClick={() => { const best = findBestSeats(seatMap, totalTickets, sec); if (best) pickSeats(best) }}>
+            Best {sec} seats
+          </button>
+        ))}
+      </div>
+      <div className="legend meta">
+        <span><i className="seat-key" /> Free</span>
+        <span><i className="seat-key selected" /> Yours</span>
+        <span><i className="seat-key taken" /> Taken</span>
+      </div>
       <div className="screen">SCREEN</div>
       <div className="seat-grid">
         {ROWS.map((row) => (
